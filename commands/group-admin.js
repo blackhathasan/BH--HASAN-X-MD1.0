@@ -124,8 +124,7 @@ export default [{
       name: "delete",
       aliases: ["del"],
       category: "Chat & Privacy",
-      description: "Delete a replied-to message; group messages
-  require admin rights.",
+      description: "Delete a replied-to message; group message require admin rights.",
       run: async ctx => {
         const groupChat = String(ctx.jid || "").endsWith("@g.us");
 
