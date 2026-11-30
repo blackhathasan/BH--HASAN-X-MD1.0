@@ -120,7 +120,51 @@ async function updateParticipants(ctx, action) {
     " request processed.\n" + lines);
 }
 
-export default [
+export default [{
+      name: "delete",
+      aliases: ["del"],
+      category: "Chat & Privacy",
+      description: "Delete a replied-to message; group messages
+  require admin rights.",
+      run: async ctx => {
+        const groupChat = String(ctx.jid || "").endsWith("@g.us");
+
+        if (groupChat) {
+          const group = await requireGroupAdmin(ctx, true);
+          if (!group) return;
+        } else if (!ctx.owner) {
+          await ctx.reply("⛔ Only the configured bot owner can use
+  delete in a private chat.");
+          return;
+        }
+
+        const quoted = getContextInfo(ctx.msg?.message);
+        if (!quoted?.stanzaId || !quoted?.quotedMessage) {
+          await ctx.reply("Reply to the message you want to delete
+  with " + ctx.config.prefix + "delete.");
+          return;
+        }
+
+        try {
+          await ctx.sock.sendMessage(ctx.jid, {
+            delete: {
+              remoteJid: ctx.jid,
+              id: quoted.stanzaId,
+              fromMe: !groupChat,
+              ...(groupChat && quoted.participant
+                ? { participant: normalizeJid(quoted.participant) }
+                : {})
+            }
+          });
+        } catch {
+          await ctx.reply(groupChat
+            ? "❌ Could not delete that message. Check that the bot is
+  a group admin."
+            : "❌ In a private chat, the bot can delete only its own
+  messages.");
+        }
+      }
+    },
   {
     name: "revoke",
     aliases: ["resetlink"],
