@@ -124,7 +124,7 @@ export default [{
       name: "delete",
       aliases: ["del"],
       category: "Chat & Privacy",
-      description: "Delete a replied-to message; group message require admin rights.",
+      description: "Delete a replied-to message; group messages require admin rights.",
       run: async ctx => {
         const groupChat = String(ctx.jid || "").endsWith("@g.us");
 
@@ -132,15 +132,13 @@ export default [{
           const group = await requireGroupAdmin(ctx, true);
           if (!group) return;
         } else if (!ctx.owner) {
-          await ctx.reply("⛔ Only the configured bot owner can use
-  delete in a private chat.");
+          await ctx.reply("⛔ Only the configured bot owner can use delete in a private chat.");
           return;
         }
 
         const quoted = getContextInfo(ctx.msg?.message);
         if (!quoted?.stanzaId || !quoted?.quotedMessage) {
-          await ctx.reply("Reply to the message you want to delete
-  with " + ctx.config.prefix + "delete.");
+          await ctx.reply("Reply to the message you want to delete with " + ctx.config.prefix + "delete.");
           return;
         }
 
@@ -157,10 +155,8 @@ export default [{
           });
         } catch {
           await ctx.reply(groupChat
-            ? "❌ Could not delete that message. Check that the bot is
-  a group admin."
-            : "❌ In a private chat, the bot can delete only its own
-  messages.");
+            ? "❌ Could not delete that message. Check that the bot is a group admin."
+            : "❌ In a private chat, the bot can delete only its own messages.");
         }
       }
     },
