@@ -1,4 +1,3 @@
-
 import { buildMenu, buildMenuStatus } from "../lib/menu.js";
 import botConfig from "../config/bot.config.js";
 
@@ -29,7 +28,6 @@ function getMenuImage(url) {
   return menuImages.get(source);
 }
 
-// Begin downloading the artwork while the WhatsApp connection is starting.
 if (botConfig.imageUrl) void getMenuImage(botConfig.imageUrl).catch(() => {});
 
 function formatDuration(seconds) {
@@ -58,7 +56,7 @@ const commands = [
     name: "menu",
     aliases: ["helpme"],
     category: "General",
-    description: "Show the BLACK HAT HASAN menu and available command sections.",
+    description: "Show the BLACK HAT HASAN bot information and complete command menu.",
     run: async ctx => {
       const details = buildMenuStatus({
         commands: ctx.commands,
@@ -68,18 +66,18 @@ const commands = [
         mode: ctx.mode
       });
       const menu = buildMenu({ commands: ctx.commands, config: ctx.config, theme: ctx.theme });
+      const caption = details + "\n\n" + menu + "\n\n⚡ Powered by BLACK HAT HASAN";
+
       if (ctx.config.imageUrl) {
         try {
           const artwork = await getMenuImage(ctx.config.imageUrl);
-          await ctx.send({
-            image: artwork.buffer,
-            caption: details + "\n\n✨ Commands, tools and fun in one place.\n⚡ Powered by BLACK HAT HASAN"
-          });
+          await ctx.send({ image: artwork.buffer, caption });
+          return;
         } catch (error) {
           console.warn("BLACK HAT HASAN menu artwork could not be sent:", error?.message || error);
         }
       }
-      await ctx.reply(menu);
+      await ctx.reply(caption);
     }
   },
   {
@@ -95,10 +93,8 @@ const commands = [
 
       const header = "╔═══〔 ♜ ʙʟᴀᴄᴋ ʜᴀᴛ ʜᴀsᴀɴ ʜᴇʟᴘ 〕═══━\n" +
         "┣ ❖ " + rows.length + " Registered Commands\n\n";
-
       const chunks = [];
       let current = header;
-
       for (const row of rows) {
         if (current.length + row.length + 1 > 3300) {
           chunks.push(current.trimEnd());
@@ -106,7 +102,6 @@ const commands = [
         }
         current += "┣ ➤│ " + row + "\n";
       }
-
       if (current.trim()) chunks.push(current.trimEnd());
       for (const chunk of chunks) await ctx.reply(chunk);
     }
@@ -117,7 +112,6 @@ const commands = [
     description: "Check bot responsiveness and estimated message response time.",
     run: async ctx => {
       const processingMs = Number.isFinite(ctx.processingMs) ? Math.max(0, ctx.processingMs) : null;
-
       await ctx.reply([
         "⚡ *BLACK HAT HASAN*",
         "Status: " + (ctx.connectionOpen ? "Online 🟢" : "Connecting 🟡"),
@@ -131,12 +125,10 @@ const commands = [
     category: "General",
     description: "Show bot status, mode and uptime.",
     run: async ctx => {
-      await ctx.reply(
-        "♛ " + ctx.config.name + " is " + (ctx.connectionOpen ? "online." : "connecting.") +
+      await ctx.reply("♛ " + ctx.config.name + " is " + (ctx.connectionOpen ? "online." : "connecting.") +
         "\n┣ ❖ Mode: " + String(ctx.mode || "public").toUpperCase() +
         "\n┣ ❖ Uptime: " + formatDuration(process.uptime()) +
-        "\n┣ ❖ Powered by " + ctx.config.ownerName
-      );
+        "\n┣ ❖ Powered by " + ctx.config.ownerName);
     }
   },
   {
@@ -145,12 +137,10 @@ const commands = [
     description: "Show BLACK HAT HASAN owner details.",
     run: async ctx => {
       const number = ownerNumber(ctx.config);
-      await ctx.reply(
-        "╔═══〔 ♛ ᴏᴡɴᴇʀ ɪɴғᴏ 〕═══━\n" +
+      await ctx.reply("╔═══〔 ♛ ᴏᴡɴᴇʀ ɪɴғᴏ 〕═══━\n" +
         "┣ ❖ Owner: " + ctx.config.ownerName +
         (number ? "\n┣ ❖ Owner number: +" + number : "") +
-        "\n╚══════════════════━"
-      );
+        "\n╚══════════════════━");
     }
   },
   {
@@ -158,44 +148,32 @@ const commands = [
     category: "General",
     description: "Show support guidance for BLACK HAT HASAN.",
     run: async ctx => {
-      await ctx.reply(
-        "╔═══〔 🛡️ ʙᴏᴛ sᴜᴘᴘᴏʀᴛ 〕═══━\n" +
+      await ctx.reply("╔═══〔 🛡️ ʙᴏᴛ sᴜᴘᴘᴏʀᴛ 〕═══━\n" +
         "┣ ❖ " + ctx.config.name + " Support\n" +
         "┣ ❖ Setup help or bug reports: " + ctx.config.ownerName + "\n" +
-        "╚══════════════════━"
-      );
+        "╚══════════════════━");
     }
   },
   {
     name: "time",
     category: "General",
-    description: "Show the current server time in Nigeria.",
+    description: "Show the current server time in Bangladesh.",
     run: async ctx => {
-      const value = new Intl.DateTimeFormat("en-NG", {
-        timeZone: "Africa/Lagos",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-        hour12: true
+      const value = new Intl.DateTimeFormat("en-BD", {
+        timeZone: "Asia/Dhaka", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true
       }).format(new Date());
-
-      await ctx.reply("┣ ❖ 🕒 Nigeria Time: " + value);
+      await ctx.reply("┣ ❖ 🕒 Bangladesh Time: " + value);
     }
   },
   {
     name: "date",
     category: "General",
-    description: "Show the current date in Nigeria.",
+    description: "Show the current date in Bangladesh.",
     run: async ctx => {
-      const value = new Intl.DateTimeFormat("en-NG", {
-        timeZone: "Africa/Lagos",
-        weekday: "long",
-        day: "2-digit",
-        month: "long",
-        year: "numeric"
+      const value = new Intl.DateTimeFormat("en-BD", {
+        timeZone: "Asia/Dhaka", weekday: "long", day: "2-digit", month: "long", year: "numeric"
       }).format(new Date());
-
-      await ctx.reply("┣ ❖ 📅 Date in Nigeria: " + value);
+      await ctx.reply("┣ ❖ 📅 Date in Bangladesh: " + value);
     }
   },
   {
@@ -203,14 +181,12 @@ const commands = [
     category: "General",
     description: "Show BLACK HAT HASAN version and connection status.",
     run: async ctx => {
-      await ctx.reply(
-        "╔═══〔 ⚙️ ʙᴏᴛ ᴠᴇʀsɪᴏɴ 〕═══━\n" +
+      await ctx.reply("╔═══〔 ⚙️ ʙᴏᴛ ᴠᴇʀsɪᴏɴ 〕═══━\n" +
         "┣ ❖ " + ctx.config.name + " v" + ctx.config.version +
         "\n┣ ❖ Status: " + (ctx.connectionOpen ? "Online 🟢" : "Connecting 🟡") +
         "\n┣ ❖ Mode: " + String(ctx.mode || "public").toUpperCase() +
-        "\n┣ ❖ Baileys: official WhiskeySockets npm package" +
-        "\n╚══════════════════━"
-      );
+        "\n┣ ❖ Baileys: official WhiskeySockets npm package\n" +
+        "╚══════════════════━");
     }
   },
   {
@@ -219,12 +195,10 @@ const commands = [
     category: "General",
     description: "Show the current chat and message sender IDs.",
     run: async ctx => {
-      await ctx.reply(
-        "╔═══〔 🆔 ᴄʜᴀᴛ ɪᴅ 〕═══━\n" +
+      await ctx.reply("╔═══〔 🆔 ᴄʜᴀᴛ ɪᴅ 〕═══━\n" +
         "┣ ❖ Chat ID: " + ctx.jid +
         "\n┣ ❖ Sender ID: " + (ctx.senderJid || "Unavailable") +
-        "\n╚══════════════════━"
-      );
+        "\n╚══════════════════━");
     }
   },
   {
@@ -232,13 +206,11 @@ const commands = [
     category: "General",
     description: "Show your WhatsApp sender information.",
     run: async ctx => {
-      await ctx.reply(
-        "╔═══〔 👤 ᴜsᴇʀ ɪɴғᴏ 〕═══━\n" +
+      await ctx.reply("╔═══〔 👤 ᴜsᴇʀ ɪɴғᴏ 〕═══━\n" +
         "┣ ❖ Name: " + (ctx.msg?.pushName || "Unknown") +
         "\n┣ ❖ Your ID: " + (ctx.senderJid || "Unavailable") +
         "\n┣ ❖ Owner: " + (ctx.owner ? "Yes ♛" : "No") +
-        "\n╚══════════════════━"
-      );
+        "\n╚══════════════════━");
     }
   }
 ];
