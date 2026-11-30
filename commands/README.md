@@ -19,7 +19,7 @@ The public release contains **184 commands across 18 menu sections**.
 | Anime Moves | shocked, shrug, sip, sleep, smile, smug, spin, stare, teehee, think, thumbsup, tickle, wag, wave, wink, yawn, yeet |
 | Canvas Tools | wndwqute, canvasquote |
 | Media Tools | lyrics |
-| Chat Privacy | privacy |
+| Chat Privacy | privacy | delete |
 | Status Tools | statusdraft, statusideas |
 | Owner Tools | runtime |
 
