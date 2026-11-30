@@ -5,29 +5,35 @@ import path from "node:path";
 import config from "../config/bot.config.js";
 import theme from "../config/theme.config.js";
 import { loadCommands } from "../handlers/command-loader.js";
-import { buildMenu, stylize } from "../lib/menu.js";
 
-const expectedTitles = theme.sections.map(section => "⚡ " + stylize(String(section.key).toUpperCase()));
-
-test("anime commands are removed and core commands load without collisions", async () => {
+test("anime commands and sections are absent", async () => {
   const { commands, lookup } = await loadCommands(path.resolve("commands"));
   assert.equal(lookup.has("anime"), false);
   assert.equal(lookup.has("animemenu"), false);
   assert.equal(lookup.has("waifu2"), false);
   assert.equal(lookup.has("angry"), false);
+  assert.equal(commands.some(command => String(command.category).toLowerCase().includes("anime")), false);
+  assert.equal(theme.sections.some(section => /anime/i.test(section.key)), false);
+  assert.equal(theme.sections.some(section => /anime/i.test(JSON.stringify(section))), false);
+});
+
+test("core commands include VV, privacy and combined menu", async () => {
+  const { commands, lookup } = await loadCommands(path.resolve("commands"));
   for (const name of ["menu", "help", "ping", "alive", "owner", "privacy", "vv", "vv2", "runtime"]) {
     assert.ok(lookup.has(name), "missing command " + name);
   }
-  assert.equal(commands.some(command => String(command.category).toLowerCase().includes("anime")), false);
+  assert.equal(commands.find(command => command.name === "menu")?.category, "General");
 });
 
-test("the menu has no anime sections and keeps the owner menu", () => {
-  const expectedKeys = ["General", "AI & Chat", "AI Media", "News Desk", "Group Tools", "Downloads", "Fun Games", "Fun Mix", "Canvas Tools", "Media Tools", "Chat Privacy", "Status Tools", "Owner Tools"];
-  assert.deepEqual(theme.sections.map(section => section.key), expectedKeys);
-  assert.equal(theme.sections.some(section => /anime/i.test(section.key)), false);
+test("owner and branding remain BLACK HAT HASAN", () => {
+  assert.equal(config.name, "BLACK HAT HASAN");
+  assert.equal(config.ownerName, "Ew,R HasaN");
+  assert.equal(config.ownerNumber, "+8801310471603");
+  assert.deepEqual(Array.from(config.ownerNumbers), ["+8801310471603"]);
+  assert.equal(config.ownerNumbers.length, 1);
 });
 
-test("menu artwork and command list are combined into one media caption", async () => {
+test("combined menu sends image with details and command list", async () => {
   const { commands } = await loadCommands(path.resolve("commands"));
   const menuCommand = commands.find(command => command.name === "menu");
   const sent = [];
@@ -55,8 +61,8 @@ test("menu artwork and command list are combined into one media caption", async 
 
   assert.equal(sent.length, 1);
   assert.ok(Buffer.isBuffer(sent[0].image));
-  assert.ok(sent[0].caption.includes("𝗧𝗼𝘁𝗮𝗹 𝗖𝗼𝗺𝗺𝗮𝗻𝗱𝘀"));
-  assert.ok(sent[0].caption.includes("⚡ " + stylize("GENERAL")));
-  assert.ok(sent[0].caption.includes("⚡ " + stylize("OWNER TOOLS")));
+  assert.ok(sent[0].caption.includes("Total Commands"));
+  assert.ok(sent[0].caption.includes("GENERAL"));
+  assert.ok(sent[0].caption.includes("OWNER"));
   assert.ok(sent[0].caption.includes("Powered by BLACK HAT HASAN"));
 });

@@ -1,49 +1,74 @@
 import { downloadMediaMessage } from "@whiskeysockets/baileys";
-import { getContextInfo, unwrapMessage } from "../lib/message-utils.js";
+import { unwrapMessage } from "../lib/message-utils.js";
 
 function findViewOnceMessage(ctx) {
-  const quoted = getContextInfo(ctx.msg?.message);
-  if (quoted?.quotedMessage) {
-    const unwrapped = unwrapMessage(quoted.quotedMessage);
+  const root = ctx.msg?.message;
+  if (!root || typeof root !== "object") return null;
+
+  let direct = unwrapMessage(root);
+  if (direct.imageMessage || direct.videoMessage || direct.audioMessage) return direct;
+
+  const visit = (value, depth = 0) => {
+    if (!value || typeof value !== "object" || depth > 8) return null;
+    const unwrapped = unwrapMessage(value);
     if (unwrapped.imageMessage || unwrapped.videoMessage || unwrapped.audioMessage) return unwrapped;
-  }
-  const own = unwrapMessage(ctx.msg?.message);
-  if (own.imageMessage || own.videoMessage || own.audioMessage) return own;
+
+    for (const key of [
+      "extendedTextMessage", "imageMessage", "videoMessage", "audioMessage",
+      "documentMessage", "buttonsResponseMessage", "listResponseMessage",
+      "templateButtonReplyMessage"
+    ]) {
+      const quoted = unwrapped[key]?.contextInfo?.quotedMessage;
+      if (quoted) {
+        const media = unwrapMessage(quoted);
+        if (media.imageMessage || media.videoMessage || media.audioMessage) return media;
+      }
+    }
+
+    for (const child of Object.values(value)) {
+      const found = visit(child, depth + 1);
+      if (found) return found;
+    }
+    return null;
+  };
+
+  return visit(root);
+}
+
+function mediaPayload(message) {
+  if (message.imageMessage) return { imageMessage: message.imageMessage };
+  if (message.videoMessage) return { videoMessage: message.videoMessage };
+  if (message.audioMessage) return { audioMessage: message.audioMessage };
   return null;
 }
 
-function ownerOnly(ctx) {
-  if (ctx.owner || ctx.sessionOwner) return true;
-  return false;
-}
-
 async function recoverViewOnce(ctx, mode) {
-  if (!ownerOnly(ctx)) {
+  if (!ctx.owner && !ctx.sessionOwner) {
     await ctx.reply("⛔ Only the configured bot owner can use " + ctx.commandName + ".");
     return;
   }
 
-  const quotedMessage = findViewOnceMessage(ctx);
-  if (!quotedMessage) {
+  const media = findViewOnceMessage(ctx);
+  if (!media) {
     await ctx.reply("Reply to a view-once photo, video or audio message, then use " + ctx.config.prefix + ctx.commandName + ".");
     return;
   }
 
-  const mediaMessage = quotedMessage.imageMessage
-    ? { imageMessage: quotedMessage.imageMessage }
-    : quotedMessage.videoMessage
-      ? { videoMessage: quotedMessage.videoMessage }
-      : { audioMessage: quotedMessage.audioMessage };
+  const payload = mediaPayload(media);
+  if (!payload) {
+    await ctx.reply("That replied message does not contain supported view-once media.");
+    return;
+  }
 
   try {
-    const buffer = await downloadMediaMessage(mediaMessage, "buffer", {}, {
+    const buffer = await downloadMediaMessage(payload, "buffer", {}, {
       reuploadRequest: ctx.sock?.updateMediaMessage,
       logger: undefined
     });
 
-    if (quotedMessage.imageMessage) {
+    if (media.imageMessage) {
       await ctx.send({ image: buffer, caption: mode === "vv2" ? "✅ View-once photo recovered." : undefined });
-    } else if (quotedMessage.videoMessage) {
+    } else if (media.videoMessage) {
       await ctx.send({ video: buffer, caption: mode === "vv2" ? "✅ View-once video recovered." : undefined });
     } else {
       await ctx.send({ audio: buffer, mimetype: "audio/mpeg", ptt: false });
